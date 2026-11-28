@@ -1,0 +1,110 @@
+name: Postar achadinho
+
+on:
+  schedule:
+    # 2 por dia: 12h e 20h de Brasília (UTC-3). O cron do GitHub atrasa em hora cheia, então
+    # dispara 50 e 25 min antes e o job espera a hora exata. O 2º disparo vê que já foi postado.
+    - cron: "10,35 14 * * *" # 12h
+    - cron: "10,35 22 * * *" # 20h
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: postar
+
+jobs:
+  postar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Esperar o horário de Brasília
+        id: hora
+        env:
+          EVENTO: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import json, os, time
+          from datetime import datetime, timedelta, timezone
+          BRT = timezone(timedelta(hours=-3))
+          def sai(go):
+              with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                  f.write(f"go={'true' if go else 'false'}\n")
+              raise SystemExit
+          if os.environ["EVENTO"] != "schedule":
+              sai(True)
+          agora = datetime.now(BRT)
+          hoje = agora.replace(minute=0, second=0, microsecond=0)
+          slots = [hoje.replace(hour=h) + timedelta(days=d) for d in (0, 1) for h in (12, 20)]
+          alvo = next(s for s in slots if agora <= s + timedelta(minutes=150))
+          espera = (alvo - agora).total_seconds()
+          print("agora", agora.strftime("%d/%m %H:%M"), "| horário", alvo.strftime("%d/%m %H:%M"))
+          if espera > 3600:
+              print("fora da janela de um horário, nada a fazer"); sai(False)
+          fila = json.load(open("fila.json", encoding="utf-8"))
+          limite = alvo - timedelta(minutes=30)
+          if any(p.get("postado_em") and datetime.fromisoformat(p["postado_em"]) >= limite for p in fila):
+              print("esse horário já foi postado"); sai(False)
+          if espera > 0:
+              print(f"esperando {espera/60:.0f} min"); time.sleep(espera)
+          sai(True)
+          PY
+
+      - name: Instalar dependências
+        if: steps.hora.outputs.go == 'true'
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      # Preço e estoque mudam: troca os produtos do próximo post pelos mais vendidos de agora.
+      - name: Renovar produtos do próximo post
+        if: steps.hora.outputs.go == 'true'
+        run: python gerar_fila.py --renovar-proximo
+
+      - name: Gerar slides
+        if: steps.hora.outputs.go == 'true'
+        id: render
+        run: python render.py --proximo
+
+      # Imagens: branch "midia" sobrescrito a cada post (sem histórico). O raw por sha só precisa
+      # durar a publicação.
+      - name: Subir imagens pro branch midia
+        if: steps.render.outputs.id != ''
+        id: push
+        env:
+          ID: ${{ steps.render.outputs.id }}
+          TOKEN: ${{ github.token }}
+        run: |
+          D=$(mktemp -d)
+          mkdir -p "$D/saida/$ID"
+          cp saida/$ID/*.jpg "$D/saida/$ID/"
+          mkdir -p "$D/saida/$ID/story" && cp saida/$ID/story/story.jpg "$D/saida/$ID/story/" || true
+          cd "$D"
+          git init -q -b midia
+          git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" add -A
+          git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" commit -qm "midia $ID"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" midia
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar no Instagram
+        if: steps.render.outputs.id != ''
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IMAGE_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ steps.push.outputs.sha }}
+        run: python publish.py ${{ steps.render.outputs.id }}
+
+      # Grava fila.json (produtos renovados + status postado + media_id): o bot lê do main.
+      - name: Salvar fila
+        if: always() && steps.render.outputs.id != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add fila.json
+          git diff --cached --quiet || git commit -m "postado ${{ steps.render.outputs.id }}"
+          git push

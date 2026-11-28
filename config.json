@@ -1,0 +1,76 @@
+{
+  "nome": "Vigia Tech",
+  "usuario": "vigia.promos",
+  "avatar": "assets/avatar.jpg",
+  "verificado": false,
+  "bandeira_brasil": true,
+  "cor_fundo": "#FFFFFF",
+  "cor_texto": "#15151C",
+  "cor_secundaria": "#5F5F6E",
+  "cor_destaque": "#FF5A1F",
+  "fonte": "Inter",
+  "tamanho_fonte": 46,
+  "links_pdf_titulo": "Mais ofertas aqui:",
+  "links_pdf": [
+    {
+      "titulo": "Ofertas tech atualizadas toda hora",
+      "descricao": "Shopee e AliExpress com desconto e cupom",
+      "url": "https://vigiatech.vercel.app/",
+      "cor": "#FF5A1F",
+      "texto_slide": "vigiatech.vercel.app"
+    },
+    {
+      "titulo": "Segue no Instagram",
+      "descricao": "Achadinho novo todo dia",
+      "url": "https://www.instagram.com/vigia.promos/",
+      "cor": "#D62976"
+    },
+    {
+      "titulo": "Dicas de PC, Windows e Android",
+      "descricao": "Perfil parceiro @dann.tech",
+      "url": "https://www.instagram.com/dann.tech/",
+      "cor": "#2B6BE2",
+      "texto_slide": "@dann.tech"
+    }
+  ],
+  "slide_final": {
+    "titulo": "Curtiu o achadinho?",
+    "pedidos": [
+      "**Segue** o ==@vigia.promos== pra não perder oferta",
+      "**Compartilha** com quem tá precisando"
+    ],
+    "subtitulo": "Mais ofertas:"
+  },
+  "temas": {
+    "produto-escuro": {
+      "base": "produto",
+      "cor_fundo": "#15151C",
+      "cor_texto": "#D4D4DE",
+      "cor_secundaria": "#9B9CB4",
+      "cor_titulo": "#FFFFFF",
+      "cor_card": "#1F1F29"
+    },
+    "produto-claro": {
+      "base": "produto",
+      "cor_fundo": "#FFF6F2",
+      "cor_texto": "#2B2B33",
+      "cor_secundaria": "#6B6B7B",
+      "cor_titulo": "#15151C",
+      "cor_card": "#FFFFFF"
+    },
+    "produto-noite": {
+      "base": "produto",
+      "cor_fundo": "#0B1020",
+      "cor_texto": "#D4D4DE",
+      "cor_secundaria": "#9B9CB4",
+      "cor_titulo": "#FFFFFF",
+      "cor_card": "#161C2E"
+    }
+  },
+  "rotacao": [
+    "produto-escuro",
+    "produto-claro",
+    "produto-noite"
+  ],
+  "cor_destaque2": "#FF2D6F"
+}
